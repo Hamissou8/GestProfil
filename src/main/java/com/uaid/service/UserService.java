@@ -2,8 +2,10 @@ package com.uaid.service;
 
 import com.uaid.config.Constants;
 import com.uaid.domain.Authority;
+import com.uaid.domain.Profil;
 import com.uaid.domain.User;
 import com.uaid.repository.AuthorityRepository;
+import com.uaid.repository.ProfilRepository;
 import com.uaid.repository.UserRepository;
 import com.uaid.security.AuthoritiesConstants;
 import com.uaid.security.SecurityUtils;
@@ -39,17 +41,21 @@ public class UserService {
 
     private final AuthorityRepository authorityRepository;
 
+    private final ProfilRepository profilRepository;
+
     private final CacheManager cacheManager;
 
     public UserService(
         UserRepository userRepository,
         PasswordEncoder passwordEncoder,
         AuthorityRepository authorityRepository,
+        ProfilRepository profilRepository,
         CacheManager cacheManager
     ) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.authorityRepository = authorityRepository;
+        this.profilRepository = profilRepository;
         this.cacheManager = cacheManager;
     }
 
@@ -58,7 +64,6 @@ public class UserService {
         return userRepository
             .findOneByActivationKey(key)
             .map(user -> {
-                // activate given user for the registration key.
                 user.setActivated(true);
                 user.setActivationKey(null);
                 this.clearUserCaches(user);
@@ -113,7 +118,6 @@ public class UserService {
         User newUser = new User();
         String encryptedPassword = passwordEncoder.encode(password);
         newUser.setLogin(userDTO.getLogin().toLowerCase());
-        // new user gets initially a generated password
         newUser.setPassword(encryptedPassword);
         newUser.setFirstName(userDTO.getFirstName());
         newUser.setLastName(userDTO.getLastName());
@@ -122,9 +126,7 @@ public class UserService {
         }
         newUser.setImageUrl(userDTO.getImageUrl());
         newUser.setLangKey(userDTO.getLangKey());
-        // new user is not active
         newUser.setActivated(false);
-        // new user gets registration key
         newUser.setActivationKey(RandomUtil.generateActivationKey());
         Set<Authority> authorities = new HashSet<>();
         authorityRepository.findById(AuthoritiesConstants.USER).ifPresent(authorities::add);
@@ -155,7 +157,7 @@ public class UserService {
         }
         user.setImageUrl(userDTO.getImageUrl());
         if (userDTO.getLangKey() == null) {
-            user.setLangKey(Constants.DEFAULT_LANGUAGE); // default language
+            user.setLangKey(Constants.DEFAULT_LANGUAGE);
         } else {
             user.setLangKey(userDTO.getLangKey());
         }
@@ -164,7 +166,20 @@ public class UserService {
         user.setResetKey(RandomUtil.generateResetKey());
         user.setResetDate(Instant.now());
         user.setActivated(true);
-        if (userDTO.getAuthorities() != null) {
+        if (userDTO.getProfil() != null && !userDTO.getProfil().isEmpty()) {
+            Optional<Profil> profil = profilRepository.findByNomProfil(userDTO.getProfil());
+            if (profil.isPresent()) {
+                user.setProfil(profil.get());
+                Set<Authority> authorities = new HashSet<>(profil.get().getAuthorities());
+                user.setAuthorities(authorities);
+                LOG.debug("Assigned profile '{}' and its authorities to user", userDTO.getProfil());
+            } else {
+                LOG.warn("Profile '{}' not found, user will have no profile", userDTO.getProfil());
+                Set<Authority> authorities = new HashSet<>();
+                authorityRepository.findById(AuthoritiesConstants.USER).ifPresent(authorities::add);
+                user.setAuthorities(authorities);
+            }
+        } else if (userDTO.getAuthorities() != null) {
             Set<Authority> authorities = userDTO
                 .getAuthorities()
                 .stream()
@@ -173,7 +188,12 @@ public class UserService {
                 .map(Optional::get)
                 .collect(Collectors.toSet());
             user.setAuthorities(authorities);
+        } else {
+            Set<Authority> authorities = new HashSet<>();
+            authorityRepository.findById(AuthoritiesConstants.USER).ifPresent(authorities::add);
+            user.setAuthorities(authorities);
         }
+
         userRepository.save(user);
         this.clearUserCaches(user);
         LOG.debug("Created Information for User: {}", user);
@@ -201,15 +221,33 @@ public class UserService {
                 user.setImageUrl(userDTO.getImageUrl());
                 user.setActivated(userDTO.isActivated());
                 user.setLangKey(userDTO.getLangKey());
-                Set<Authority> managedAuthorities = user.getAuthorities();
-                managedAuthorities.clear();
-                userDTO
-                    .getAuthorities()
-                    .stream()
-                    .map(authorityRepository::findById)
-                    .filter(Optional::isPresent)
-                    .map(Optional::get)
-                    .forEach(managedAuthorities::add);
+
+                if (userDTO.getProfil() != null && !userDTO.getProfil().isEmpty()) {
+                    Optional<Profil> profil = profilRepository.findByNomProfil(userDTO.getProfil());
+                    if (profil.isPresent()) {
+                        user.setProfil(profil.get());
+                        Set<Authority> managedAuthorities = user.getAuthorities();
+                        managedAuthorities.clear();
+                        managedAuthorities.addAll(profil.get().getAuthorities());
+                        LOG.debug("Updated profile to '{}' and synchronized authorities", userDTO.getProfil());
+                    } else {
+                        LOG.warn("Profile '{}' not found, keeping existing profile", userDTO.getProfil());
+                    }
+                }
+
+                if (userDTO.getAuthorities() != null && !userDTO.getAuthorities().isEmpty()) {
+                    Set<Authority> managedAuthorities = user.getAuthorities();
+                    managedAuthorities.clear();
+                    userDTO
+                        .getAuthorities()
+                        .stream()
+                        .map(authorityRepository::findById)
+                        .filter(Optional::isPresent)
+                        .map(Optional::get)
+                        .forEach(managedAuthorities::add);
+                    LOG.debug("Manually set authorities for user, profile authorities were overridden");
+                }
+
                 userRepository.save(user);
                 this.clearUserCaches(user);
                 LOG.debug("Changed Information for User: {}", user);

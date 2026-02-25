@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+  xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+  xmlns:ext="http://www.liquibase.org/xml/ns/dbchangelog-ext"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd
+                        http://www.liquibase.org/xml/ns/dbchangelog-ext http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-ext.xsd">
+
+  <changeSet id="20241130164900-1" author="jhipster">
+    <createTable tableName="profil_authority">
+      <column name="profil_id" type="bigint">
+        <constraints nullable="false"/>
+      </column>
+      <column name="authority_name" type="varchar(50)">
+        <constraints nullable="false"/>
+      </column>
+    </createTable>
+  </changeSet>
+
+  <changeSet id="20241130164900-2" author="jhipster">
+    <addPrimaryKey
+      tableName="profil_authority"
+      columnNames="profil_id, authority_name"
+      constraintName="pk_profil_authority"/>
+  </changeSet>
+
+  <changeSet id="20241130164900-3" author="jhipster">
+    <addForeignKeyConstraint
+      baseTableName="profil_authority"
+      baseColumnNames="profil_id"
+      constraintName="fk_profil_authority_profil_id"
+      referencedTableName="profil"
+      referencedColumnNames="id"/>
+  </changeSet>
+
+  <changeSet id="20241130164900-4" author="jhipster">
+    <addForeignKeyConstraint
+      baseTableName="profil_authority"
+      baseColumnNames="authority_name"
+      constraintName="fk_profil_authority_authority_name"
+      referencedTableName="jhi_authority"
+      referencedColumnNames="name"/>
+  </changeSet>
+</databaseChangeLog>

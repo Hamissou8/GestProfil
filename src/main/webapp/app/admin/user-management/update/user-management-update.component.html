@@ -126,6 +126,16 @@
       }
 
       <div class="mb-3">
+        <label class="form-label" for="field_profil">Profil</label>
+        <select class="form-control" id="field_profil" name="profil" formControlName="profil">
+          <option [ngValue]="null">Sélectionner un profil</option>
+          @for (profil of profils(); track $index) {
+            <option [value]="profil">{{ profil }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="mb-3">
         <label class="form-label" for="field_authority" jhiTranslate="userManagement.profiles">Droits</label>
         <select class="form-control" id="field_authority" multiple name="authority" formControlName="authorities">
           @for (authority of authorities(); track $index) {

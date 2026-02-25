@@ -1,0 +1,19 @@
+{
+  "annotations": {
+    "changelogDate": "20251128094959"
+  },
+  "dto": "mapstruct",
+  "fields": [
+    {
+      "fieldName": "nomProfil",
+      "fieldType": "String"
+    }
+  ],
+  "jpaMetamodelFiltering": true,
+  "name": "Profil",
+  "pagination": "pagination",
+  "readOnly": false,
+  "relationships": [],
+  "searchEngine": "no",
+  "service": "serviceImpl"
+}

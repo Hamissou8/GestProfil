@@ -50,6 +50,7 @@ public class CacheConfiguration {
             createCache(cm, com.uaid.domain.User.class.getName());
             createCache(cm, com.uaid.domain.Authority.class.getName());
             createCache(cm, com.uaid.domain.User.class.getName() + ".authorities");
+            createCache(cm, com.uaid.domain.Profil.class.getName());
             // jhipster-needle-ehcache-add-entry
         };
     }

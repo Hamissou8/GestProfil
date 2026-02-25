@@ -63,7 +63,6 @@ public class UserDTO implements Serializable {
         return Objects.hash(getId(), getLogin());
     }
 
-    // prettier-ignore
     @Override
     public String toString() {
         return "UserDTO{" +

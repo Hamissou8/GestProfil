@@ -40,4 +40,5 @@ export class UserManagementService {
       .get<{ name: string }[]>(this.applicationConfigService.getEndpointFor('api/authorities'))
       .pipe(map(authorities => authorities.map(a => a.name)));
   }
+
 }

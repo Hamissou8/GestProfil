@@ -71,6 +71,13 @@ public class AuthorityResource {
         return authorityRepository.findAll();
     }
 
+    @GetMapping("profil")
+    @PreAuthorize("hasAnyAuthority('ROLE_ADMIN')")
+    public List<Authority> getProfilAuthorities() {
+        LOG.debug("REST request to get all Authorities");
+        return authorityRepository.findAll();
+    }
+
     /**
      * {@code GET  /authorities/:id} : get the "id" authority.
      *

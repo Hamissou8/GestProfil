@@ -16,6 +16,7 @@ import UserManagementDeleteDialogComponent from '../delete/user-management-delet
 
 @Component({
   selector: 'jhi-user-mgmt',
+  standalone: true,
   templateUrl: './user-management.component.html',
   imports: [RouterModule, SharedModule, SortDirective, SortByDirective, ItemCountComponent],
 })
@@ -39,7 +40,8 @@ export default class UserManagementComponent implements OnInit {
   }
 
   setActive(user: User, isActivated: boolean): void {
-    this.userService.update({ ...user, activated: isActivated }).subscribe(() => this.loadAll());
+    this.userService.update({ ...user, activated: isActivated,
+      profil: user.profil ?? undefined}).subscribe(() => this.loadAll());
   }
 
   trackIdentity(item: User): number {
@@ -49,7 +51,6 @@ export default class UserManagementComponent implements OnInit {
   deleteUser(user: User): void {
     const modalRef = this.modalService.open(UserManagementDeleteDialogComponent, { size: 'lg', backdrop: 'static' });
     modalRef.componentInstance.user = user;
-    // unsubscribe not needed because closed completes on modal close
     modalRef.closed.subscribe(reason => {
       if (reason === 'deleted') {
         this.loadAll();
